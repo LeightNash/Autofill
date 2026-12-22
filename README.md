@@ -20,6 +20,8 @@ Interface en français ou en anglais.
 2. Clic droit sur le zip, « Extraire tout ».
 3. Double-clique sur `INSTALLER.bat` et coche ce que tu veux.
 
+Le code source est dans le dossier `paquet`. Pour installer, prends toujours le zip.
+
 Windows 10 ou 11, 64 bits. Une carte NVIDIA accélère la transcription, mais n'est pas obligatoire.
 
 Windows peut afficher « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires » puis « Exécuter quand même ». C'est normal pour un logiciel gratuit non signé.
@@ -46,6 +48,8 @@ French or English interface.
 1. Download **[Autofill-1.0.zip](https://github.com/LeightNash/Autofill/releases/latest/download/Autofill-1.0.zip)**.
 2. Right-click the zip, "Extract All".
 3. Double-click `INSTALLER.bat` and tick what you want.
+
+The source code is in the `paquet` folder. To install, always use the zip.
 
 Windows 10 or 11, 64-bit. An NVIDIA card speeds up transcription but is not required.
 

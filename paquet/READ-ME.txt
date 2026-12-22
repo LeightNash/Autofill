@@ -1,0 +1,26 @@
+﻿AUTOFILL
+
+Free Windows toolkit: record sound or screen, transcribe to text, take
+screenshots, copy text from an image. Everything stays on your PC.
+No account, no ads.
+
+The point: you change it however you like with your AI. Open the Autofill
+folder with an AI such as Claude and say what you want to change. The CLAUDE.md
+file tells it how.
+
+
+INSTALL
+
+1. Right-click the zip, "Extract All".
+2. Double-click INSTALLER.bat, tick what you want, then Install.
+3. Start Autofill from the Desktop. You can then delete the zip.
+
+
+GOOD TO KNOW
+
+- Windows 10 or 11, 64-bit, and Internet during the installation.
+- An NVIDIA card makes transcription much faster (not required).
+- If Windows says "Windows protected your PC": click "More info", then
+  "Run anyway". This is normal, Autofill is not signed (signing costs money).
+- The "Tell voices apart" option needs a free Hugging Face account.
+  The installer explains what to do.

@@ -1,0 +1,5 @@
+# En plus, pour transcrire.
+faster-whisper==1.2.1
+ctranslate2==4.9.4
+# av 19 n'est pas compatible avec faster-whisper 1.2.1
+av==18.1.1

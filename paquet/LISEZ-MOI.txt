@@ -1,0 +1,27 @@
+﻿AUTOFILL
+
+Boîte à outils Windows gratuite : enregistrer le son ou l'écran, transcrire en
+texte, faire des captures, copier le texte d'une image. Tout reste sur ton PC.
+Pas de compte, pas de pub.
+
+Le but : tu la modifies comme tu veux avec ton IA. Ouvre le dossier d'Autofill
+avec une IA comme Claude et dis ce que tu veux changer. Le fichier CLAUDE.md lui
+explique comment faire.
+
+
+INSTALLER
+
+1. Clic droit sur le zip, « Extraire tout ».
+2. Double-clique sur INSTALLER.bat, coche ce que tu veux, puis Installer.
+3. Lance Autofill depuis le Bureau. Tu peux ensuite supprimer le zip.
+
+
+À SAVOIR
+
+- Windows 10 ou 11, 64 bits, et Internet pendant l'installation.
+- Une carte NVIDIA rend la transcription beaucoup plus rapide (pas obligatoire).
+- Si Windows affiche « Windows a protégé votre ordinateur » : clique sur
+  « Informations complémentaires », puis « Exécuter quand même ». C'est normal,
+  Autofill n'est pas signé (une signature est payante).
+- L'option « Séparer les voix » demande un compte gratuit Hugging Face.
+  L'installateur explique quoi faire.

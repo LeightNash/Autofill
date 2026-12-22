@@ -1,0 +1,3 @@
+# En plus, avec une carte NVIDIA : transcription rapide.
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.29.0.40

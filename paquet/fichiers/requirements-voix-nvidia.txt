@@ -1,0 +1,5 @@
+# Reconnaissance des voix (3 personnes ou plus), avec une carte NVIDIA.
+--extra-index-url https://download.pytorch.org/whl/cu132
+pyannote.audio==4.2.0
+torch==2.16.0+cu132
+torchaudio==2.11.1
