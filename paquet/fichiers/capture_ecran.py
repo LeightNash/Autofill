@@ -6,8 +6,6 @@ Indépendant de l'enregistrement des calls.
 from datetime import datetime
 from pathlib import Path
 
-import mss
-from mss.exception import ScreenShotError
 from PySide6.QtCore import QRect, QStandardPaths, QTimer
 from PySide6.QtGui import QGuiApplication, QImage
 from PySide6.QtWidgets import (
@@ -18,11 +16,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from apercu import Apercu
+import composants
+import theme_cyber
 from ecran import lister_ecrans
 from langue import poser
 from reglages import lire
-from selection_zone import SelectionZone
 from texte_image import LectureTexte
 
 ATTENTE = 250  # millisecondes laissées à Windows pour effacer la fenêtre
@@ -34,6 +32,9 @@ class ErreurCaptureEcran(OSError):
 
 def photographier(x, y, largeur, hauteur):
     """Image d'une partie du bureau, en pixels réels, sans mise à l'échelle."""
+    import mss  # chargé ici, comme les fenêtres plus bas : l'application s'ouvre plus vite
+    from mss.exception import ScreenShotError
+
     zone = {"left": x, "top": y, "width": largeur, "height": hauteur}
     try:
         with mss.mss() as appareil:
@@ -75,7 +76,7 @@ class ZoneCapture(QWidget):
             "setToolTip",
         )
         self.bouton_zone.clicked.connect(lambda: self.capturer_zone(self._traiter))
-        self.bouton_texte = QPushButton("SnipText")
+        self.bouton_texte = poser(QPushButton(), "Copier le texte d'une zone")
         poser(
             self.bouton_texte, "Entoure du texte à l'écran pour le copier.", "setToolTip"
         )
@@ -84,10 +85,11 @@ class ZoneCapture(QWidget):
         self.lecture.lu.connect(self._texte_lu)
         self.lecture.echec.connect(self._lecture_ratee)
         self.apercus = []  # aperçus ouverts
-        self.message = poser(QLabel(), "L'image est enregistrée sur le Bureau")
+        self.message = QLabel()  # vide au repos, sa place est réservée
         self.message.setObjectName("etat")
         self.message.setWordWrap(True)
 
+        ecart = 8 if theme_cyber.STYLE_ACTIF == "cyber" else 12  # écran de 768 px de haut
         ligne = QHBoxLayout()
         ligne.setSpacing(12)
         for numero, bouton in enumerate(self.boutons_ecran, 1):
@@ -96,10 +98,12 @@ class ZoneCapture(QWidget):
         ligne.addWidget(self.bouton_zone)
         page = QVBoxLayout(self)
         page.setContentsMargins(0, 0, 0, 0)
-        page.setSpacing(10)
+        page.setSpacing(ecart)
         page.addLayout(ligne)
         page.addWidget(self.bouton_texte)
-        page.addWidget(self.message)
+        page.addWidget(
+            composants.place_reservee(composants.deux_lignes(self.message), self.message)
+        )
 
         application = QGuiApplication.instance()
         application.screenAdded.connect(self.actualiser)
@@ -129,6 +133,8 @@ class ZoneCapture(QWidget):
         self._masquer_puis(lambda: self._choisir_zone(suite))
 
     def _choisir_zone(self, suite):
+        from selection_zone import SelectionZone
+
         ecrans = lister_ecrans()
         bureau = QRect()
         for e in ecrans:
@@ -192,7 +198,7 @@ class ZoneCapture(QWidget):
 
     def _lire_texte(self, image):
         self.bouton_texte.setEnabled(False)
-        poser(self.message, "Lecture du texte...")
+        poser(self.message, "Lecture du texte")
         self.lecture.demarrer(image)
 
     def _texte_lu(self, texte):
@@ -214,6 +220,8 @@ class ZoneCapture(QWidget):
         poser(self.message, f"La lecture du texte a échoué. {detail}")
 
     def _ouvrir_apercu(self, image):
+        from apercu import Apercu
+
         date = self.date
 
         def enregistrer(finale):

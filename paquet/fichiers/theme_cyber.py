@@ -1,15 +1,14 @@
-"""Style « Cybercore » d'Autofill : bleu électrique, polices pixel, cadres blancs.
+"""Style « Cybercore » d'Autofill : bleu uni, polices pixel, cadres blancs.
 
-Pour revenir à l'ancien style sombre, mettre STYLE_ACTIF = "classique".
+C'est le « Thème 2 » des réglages. Le « Thème 1 » (« classique ») est dans app.STYLE.
 """
 
 from pathlib import Path
 
 import ctypes
-import random
 import sys
 
-from PySide6.QtCore import QDir, QEvent, QObject, QPoint, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -17,18 +16,19 @@ from PySide6.QtGui import (
     QFontMetrics,
     QPainter,
     QPalette,
-    QPixmap,
 )
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QWidget
 
-STYLE_ACTIF = "cyber"  # choisi au lancement d'après le réglage « Thème »
+STYLE_ACTIF = "cyber"  # remplacé au lancement d'après le réglage « Thème »
 
 # Couleurs des fenêtres dessinées à la main (aperçu, sélection de zone).
 COULEURS = {
     "cyber": {"accent": "#99ffff", "toile": "#000046", "bord": "#7b78e6",
-              "etiquette": (20, 16, 200, 230)},
+              "etiquette": (20, 16, 200, 230), "texte": "#ffffff", "sur_fort": "#1410c8",
+              "inactif": "#7b78e6", "erreur": "#ff2bd6"},
     "classique": {"accent": "#7c9cff", "toile": "#14151b", "bord": "#4a4f61",
-                  "etiquette": (30, 32, 41, 230)},
+                  "etiquette": (30, 32, 41, 230), "texte": "#e6e8ef",
+                  "sur_fort": "#ffffff", "inactif": "#6d7283", "erreur": "#ffd48a"},
 }
 
 
@@ -36,10 +36,8 @@ def couleur(nom):
     return COULEURS.get(STYLE_ACTIF, COULEURS["classique"])[nom]
 
 POLICES = Path(__file__).parent / "polices"
-IMAGES = Path(__file__).parent / "images"
 
 BLEU = "#1410c8"
-BLEU_CLAIR = "#2a1cff"
 BLEU_NUIT = "#000046"
 CYAN = "#99ffff"
 ROSE = "#ff2bd6"
@@ -47,11 +45,7 @@ GRIS_BLEU = "#7b78e6"
 
 STYLE = f"""
 QWidget {{ font-family: 'VT323'; font-size: 21px; color: #ffffff; }}
-QMainWindow, QMessageBox {{ background: {BLEU}; }}
-QDialog, QWidget#centre {{
-    background: qlineargradient(x1:0, y1:0, x2:0.35, y2:1,
-        stop:0 {BLEU_CLAIR}, stop:0.55 {BLEU}, stop:1 #0a0880);
-}}
+QMainWindow, QMessageBox, QDialog, QWidget#centre {{ background: {BLEU}; }}
 QLabel {{ background: transparent; }}
 QLabel#duree {{
     font-size: 84px; color: #ffffff; background: {BLEU_NUIT};
@@ -62,27 +56,31 @@ QLabel#etat {{ color: {CYAN}; }}
 QLabel#alerte {{
     background: {BLEU_NUIT}; color: #ffb8f0; border: 2px dashed {ROSE}; padding: 8px;
 }}
-QLabel#depot {{ background: {BLEU_NUIT}; border: 2px dashed {CYAN}; padding: 8px; }}
-QFrame#separateur {{
-    background: transparent; border: none; border-top: 1px dashed {CYAN};
-    max-height: 1px; min-height: 1px;
-}}
+QFrame#depot {{ background: {BLEU_NUIT}; border: 2px dashed {CYAN}; }}
+QFrame#palette {{ background: {BLEU_NUIT}; }}
+QWidget#centre QLabel#alerte {{ padding: 0 6px; }}
 
 QPushButton {{
-    background: rgba(0, 0, 70, 110); color: #ffffff; border: 2px solid #ffffff;
-    border-radius: 0; padding: 7px 14px;
+    background: {BLEU_NUIT}; color: #ffffff; border: 2px solid #ffffff;
+    border-radius: 0; padding: 9px 14px;
 }}
-QPushButton:hover {{ background: rgba(255, 255, 255, 40); }}
+QPushButton:hover {{ background: #2a2a80; }}
 QPushButton:focus {{ border-color: {CYAN}; }}
-QPushButton:disabled {{ color: {GRIS_BLEU}; border: 2px dashed {GRIS_BLEU}; background: transparent; }}
+QPushButton:disabled {{ color: {GRIS_BLEU}; border: 2px solid {GRIS_BLEU}; background: transparent; }}
 QPushButton#principal, QPushButton:checked {{ background: #ffffff; color: {BLEU}; }}
 QPushButton#principal:hover, QPushButton:checked:hover {{ background: #d8f6ff; }}
 QPushButton#principal:disabled {{ background: transparent; color: {GRIS_BLEU}; }}
-QPushButton#arreter:enabled {{ background: {ROSE}; color: #ffffff; border-color: #ffffff; }}
-QPushButton#arreter:enabled:hover {{ background: #ff5ee0; }}
-QPushButton#source {{ padding: 1px 0; font-size: 19px; min-width: 54px; }}
-QPushButton#source:checked {{ background: #ffffff; color: {BLEU}; }}
-QPushButton#langue {{ padding: 2px 8px; font-size: 19px; }}
+QPushButton#arreter:enabled {{ background: #b3008f; color: #ffffff; border-color: #ffffff; }}
+QPushButton#arreter:enabled:hover {{ background: #cc14a6; }}
+QPushButton#arreter:enabled:focus {{ border-color: {CYAN}; }}
+QPushButton#petit {{ padding: 3px 10px; }}
+QPushButton#entete {{ padding: 0; font-size: 19px; }}
+QFrame#colle {{ background: {BLEU_NUIT}; border: 2px solid #ffffff; }}
+QPushButton#segment {{ background: transparent; border: 2px solid transparent; padding: 1px 8px; }}
+QPushButton#segment:hover {{ background: #2a2a80; }}
+QPushButton#segment:checked {{ background: #ffffff; color: {BLEU}; }}
+QPushButton#segment:focus {{ border-color: {CYAN}; }}
+QPushButton#segment:checked:focus {{ border-color: {ROSE}; }}
 
 QProgressBar {{
     background: {BLEU_NUIT}; border: 1px solid #ffffff; border-radius: 0;
@@ -91,6 +89,7 @@ QProgressBar {{
 QProgressBar::chunk {{ background: #ffffff; }}
 QProgressBar#niveau {{ max-height: 14px; min-height: 14px; }}
 QProgressBar#niveau::chunk {{ background: #ffffff; width: 7px; margin: 2px 1px; }}
+QProgressBar#avancement {{ max-height: 14px; min-height: 14px; }}
 
 QMenu {{ background: {BLEU}; border: 2px solid #ffffff; padding: 2px; }}
 QMenu::item {{ padding: 8px 18px; color: #ffffff; }}
@@ -110,14 +109,13 @@ QComboBox QAbstractItemView {{
     background: {BLEU}; color: #ffffff; border: 1px solid #ffffff;
     selection-background-color: #ffffff; selection-color: {BLEU};
 }}
-QCheckBox, QRadioButton {{ spacing: 8px; background: transparent; }}
-QRadioButton {{ margin-right: 22px; }}
-QCheckBox::indicator, QRadioButton::indicator {{
-    width: 18px; height: 18px; border: none; background: transparent;
-    image: url(cyber:case_vide.png);
+QScrollArea#defilement {{ background: transparent; border: none; }}
+QScrollArea#defilement QScrollBar:vertical {{
+    background: transparent; border: none; width: 8px; margin: 0;
 }}
-QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
-    image: url(cyber:case_croix.png);
+QScrollArea#defilement QScrollBar::handle:vertical {{ background: {GRIS_BLEU}; min-height: 30px; }}
+QScrollArea#defilement QScrollBar::add-page, QScrollArea#defilement QScrollBar::sub-page {{
+    background: transparent;
 }}
 QScrollBar:vertical, QScrollBar:horizontal {{ background: {BLEU_NUIT}; border: 1px solid #ffffff; }}
 QScrollBar::handle {{ background: #ffffff; min-height: 20px; min-width: 20px; }}
@@ -133,7 +131,6 @@ def charger_polices():
 
 
 def appliquer(application):
-    QDir.addSearchPath("cyber", str(IMAGES))
     application.setStyle("Fusion")
     application.styleHints().setColorScheme(Qt.ColorScheme.Dark)
     charger_polices()
@@ -167,70 +164,6 @@ def appliquer(application):
 # Décor
 
 
-SIGNES = "0123456789ABCDEF:/#*=+<>[]{}$%&アイウエオカキクケコサシスセソタチツテト"
-
-
-class FondCyber(QWidget):
-    """Fond de la fenêtre : dégradé bleu, code qui défile en filigrane, lignes d'écran."""
-
-    def __init__(self):
-        super().__init__()
-        self.setObjectName("centre")
-        self.setAttribute(Qt.WA_StyledBackground, True)
-        self._code = None
-        self.lignes = LignesEcran(self)
-
-    def resizeEvent(self, evenement):
-        self._code = None  # redessiné à la bonne taille au prochain affichage
-        self.lignes.setGeometry(self.rect())
-        self.lignes.raise_()
-        super().resizeEvent(evenement)
-
-    def childEvent(self, evenement):
-        super().childEvent(evenement)
-        if evenement.added() and hasattr(self, "lignes"):
-            self.lignes.raise_()  # les lignes restent par-dessus tout
-
-    def _dessiner_code(self):
-        ratio = self.devicePixelRatioF()
-        image = QPixmap(self.size() * ratio)
-        image.setDevicePixelRatio(ratio)
-        image.fill(Qt.transparent)
-        peintre = QPainter(image)
-        police = QFont("VT323")
-        police.setPixelSize(15)
-        peintre.setFont(police)
-        peintre.setPen(QColor(70, 70, 255, 95))
-        hasard = random.Random(42)  # même motif à chaque lancement
-        largeur = max(1, self.width() // 8 + 2)
-        for y in range(12, self.height() + 15, 15):
-            ligne = "".join(hasard.choice(SIGNES) for _ in range(largeur))
-            peintre.drawText(2, y, ligne)
-        peintre.end()
-        return image
-
-    def paintEvent(self, evenement):
-        super().paintEvent(evenement)  # dégradé de la feuille de style
-        if self._code is None:
-            self._code = self._dessiner_code()
-        QPainter(self).drawPixmap(0, 0, self._code)
-
-
-class LignesEcran(QWidget):
-    """Fines lignes horizontales façon vieil écran. Laisse passer les clics."""
-
-    def __init__(self, parent):
-        super().__init__(parent)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-        self.setAttribute(Qt.WA_NoSystemBackground, True)
-
-    def paintEvent(self, evenement):
-        peintre = QPainter(self)
-        couleur = QColor(0, 0, 0, 38)
-        for y in range(0, self.height(), 3):
-            peintre.fillRect(0, y, self.width(), 1, couleur)
-
-
 class TitreGlitch(QWidget):
     """« AUTOFILL » avec un décalage rose et cyan, comme un écran qui grésille."""
 
@@ -255,19 +188,13 @@ class TitreGlitch(QWidget):
 
 
 def entete_logo(boutons):
-    """Logo et sous-titre à gauche, `boutons` (FR, EN, réglages) à droite."""
-    gauche = QVBoxLayout()
-    gauche.setSpacing(0)
-    gauche.addWidget(TitreGlitch())
-    sous_titre = QLabel("> enregistre_transcrit_capture")
-    sous_titre.setObjectName("etat")
-    gauche.addWidget(sous_titre)
+    """Logo à gauche, `boutons` (FR, EN, réglages) à droite."""
     ligne = QHBoxLayout()
     ligne.setSpacing(4)
-    ligne.addLayout(gauche)
+    ligne.addWidget(TitreGlitch())
     ligne.addStretch()
     for bouton in boutons:
-        ligne.addWidget(bouton, 0, Qt.AlignTop)
+        ligne.addWidget(bouton, 0, Qt.AlignVCenter)
     return ligne
 
 

@@ -1,23 +1,23 @@
-"""Fenêtre « Transcrire un fichier » : un MP3, un MP4... déjà présent sur le PC."""
+"""Écran « Transcrire un fichier », affiché dans la fenêtre principale."""
 
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths, Qt
 from PySide6.QtWidgets import (
-    QButtonGroup,
-    QDialog,
     QFileDialog,
-    QGridLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
-    QLayout,
     QPushButton,
-    QRadioButton,
+    QSizePolicy,
     QSpinBox,
     QVBoxLayout,
+    QWidget,
 )
 
+import composants
 import reglages
+import theme_cyber
 import voix
 from langue import poser, tr
 
@@ -33,91 +33,112 @@ def fichier_depose(donnees):
     return None
 
 
-class FenetreFichier(QDialog):
-    def __init__(self, parent=None, fichier=None):
-        super().__init__(parent)
-        poser(self, "Transcrire un fichier", "setWindowTitle")
-        self.setAcceptDrops(True)
+class PageFichier(QWidget):
+    """Choix du fichier. La fenêtre principale branche `annuler` et `principal`.
+
+    Sans la transcription, l'écran propose seulement de l'ajouter.
+    """
+
+    def __init__(self, installee=True, fichier=None):
+        super().__init__()
+        self.installee = installee
         self.fichier = None
 
-        self.depot = poser(QLabel(alignment=Qt.AlignCenter), "Glisse un fichier MP3 ou MP4 ici")
-        self.depot.setObjectName("depot")
-        self.depot.setTextFormat(Qt.PlainText)  # un nom de fichier n'est pas du HTML
-        self.depot.setWordWrap(True)
-        self.depot.setMinimumWidth(420)
-        self.depot.setMinimumHeight(110)
-        parcourir = poser(QPushButton(), "Parcourir...")
-        parcourir.setAutoDefault(False)
-        parcourir.clicked.connect(self.parcourir)
+        page = QVBoxLayout(self)
+        page.setContentsMargins(28, 14, 28, 16)
+        page.setSpacing(12)
+        if theme_cyber.STYLE_ACTIF == "cyber":
+            page.addWidget(theme_cyber.TitreGlitch())
+        titre = poser(QLabel(), "Transcrire un fichier")
+        titre.setObjectName("titre")
+        page.addWidget(titre)
+
+        self.annuler = poser(QPushButton(), "Annuler")
+        self.annuler.setMinimumWidth(116)
+        self.principal = poser(
+            QPushButton(), "Transcrire le fichier" if installee else "Ajouter la transcription"
+        )
+        self.principal.setObjectName("principal")
+        if installee:
+            self._composer(page)
+        else:
+            question = poser(
+                QLabel(), "La transcription n'est pas installée. Veux-tu l'ajouter ?"
+            )
+            question.setWordWrap(True)
+            page.addWidget(question)
+        page.addStretch()
+        boutons = QHBoxLayout()
+        boutons.setSpacing(12)
+        boutons.addWidget(self.annuler)
+        boutons.addWidget(self.principal, 1)
+        page.addLayout(boutons)
+        if installee and fichier is not None:
+            self.choisir(fichier)
+
+    def _composer(self, page):
+        depot = QFrame()
+        depot.setObjectName("depot")
+        depot.setMinimumHeight(150)
+        depot.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        icone = QLabel(alignment=Qt.AlignCenter)
+        icone.setPixmap(
+            composants.icone("fichier", theme_cyber.couleur("texte")).pixmap(32, 32)
+        )
+        self.nom = poser(QLabel(alignment=Qt.AlignCenter), "Glisse un fichier MP3 ou MP4 ici")
+        self.nom.setTextFormat(Qt.PlainText)  # un nom de fichier n'est pas du HTML
+        self.nom.setWordWrap(True)
+        self.parcourir_bouton = poser(QPushButton(), "Choisir un fichier")
+        self.parcourir_bouton.clicked.connect(self.parcourir)
+        dans = QVBoxLayout(depot)
+        dans.setSpacing(8)
+        dans.addStretch()
+        dans.addWidget(icone)
+        dans.addWidget(self.nom)
+        dans.addWidget(self.parcourir_bouton, 0, Qt.AlignCenter)
+        dans.addStretch()
 
         choix = reglages.lire()
-        self.francais = poser(QRadioButton(), "Français")
-        self.anglais = poser(QRadioButton(), "Anglais")
-        langues = QHBoxLayout()
-        langues.setSpacing(18)
-        groupe = QButtonGroup(self)
-        for bouton in (self.francais, self.anglais):
-            groupe.addButton(bouton)
-            langues.addWidget(bouton)
-        langues.addStretch()
-        (self.anglais if choix.transcription_langue == "en" else self.francais).setChecked(True)
-
+        self.langue = composants.ChoixColle(
+            (("fr", "Français"), ("en", "Anglais")), choix.transcription_langue, "Langue"
+        )
         self.personnes = QSpinBox()
         self.personnes.setRange(1, 20)
+        poser(self.personnes, "Personnes qui parlent", "setAccessibleName")
         self.note = poser(
             QLabel(),
             "La séparation des voix n'est pas installée : le texte ne dira pas qui "
-            "parle. Pour l'ajouter : Réglages (⚙), « Ajouter une option ».",
+            "parle. Pour l'ajouter : Réglages, puis Ajouter une option.",
         )
         self.note.setObjectName("etat")
         self.note.setWordWrap(True)
-        self.note.setFixedWidth(420)
         self.note.hide()
         self.personnes.valueChanged.connect(
             lambda n: self.note.setVisible(n > 1 and not voix.modele_present())
         )
-        grille = QGridLayout()
-        grille.setHorizontalSpacing(24)
-        grille.setVerticalSpacing(14)
-        grille.addWidget(poser(QLabel(), "Langue"), 0, 0)
-        grille.addLayout(langues, 0, 1)
-        grille.addWidget(poser(QLabel(), "Personnes qui parlent"), 1, 0)
-        grille.addWidget(self.personnes, 1, 1, Qt.AlignLeft)
-
-        self.valider = poser(QPushButton(), "Transcrire")
-        self.valider.setObjectName("principal")
-        self.valider.setDefault(True)
-        self.valider.setEnabled(False)
-        self.valider.clicked.connect(self.accept)
-        annuler = poser(QPushButton(), "Annuler")
-        annuler.setAutoDefault(False)
-        annuler.clicked.connect(self.reject)
-        boutons = QHBoxLayout()
-        boutons.addStretch()
-        boutons.addWidget(annuler)
-        boutons.addWidget(self.valider)
-
-        page = QVBoxLayout(self)
-        page.setSizeConstraint(QLayout.SetFixedSize)  # s'adapte quand la note apparaît
-        page.setContentsMargins(24, 24, 24, 24)
-        page.setSpacing(16)
-        page.addWidget(self.depot)
-        page.addWidget(parcourir)
-        page.addLayout(grille)
+        page.addWidget(depot)
+        page.addWidget(composants.ligne("Langue", self.langue))
+        page.addWidget(composants.ligne("Personnes qui parlent", self.personnes))
         page.addWidget(self.note)
-        page.addLayout(boutons)
-        if fichier is not None:
-            self.choisir(fichier)
+        self.principal.setEnabled(False)
+
+    def hauteur_voulue(self, largeur):
+        self.ensurePolished()
+        disposition = self.layout()
+        disposition.activate()
+        if disposition.hasHeightForWidth():
+            return disposition.totalHeightForWidth(largeur)
+        return disposition.totalSizeHint().height()
 
     def choisir(self, fichier):
         self.fichier = Path(fichier)
         # Le nom n'est pas traduit, même s'il ressemble à un texte de l'application.
-        self.depot.setProperty("fr_setText", None)
+        self.nom.setProperty("fr_setText", None)
         # Un nom sans espace ne passe pas à la ligne : on permet la coupure partout.
-        self.depot.setText("\u200b".join(self.fichier.name))
-        self.depot.setToolTip(str(self.fichier))
-        self.valider.setEnabled(True)
-        self.valider.setFocus()
+        self.nom.setText("\u200b".join(self.fichier.name))
+        self.nom.setToolTip(str(self.fichier))
+        self.principal.setEnabled(True)
+        self.principal.setFocus()
 
     def parcourir(self):
         depart = (
@@ -134,15 +155,3 @@ class FenetreFichier(QDialog):
         )
         if choisi:
             self.choisir(choisi)
-
-    def dragEnterEvent(self, evenement):
-        if fichier_depose(evenement.mimeData()):
-            evenement.acceptProposedAction()
-
-    def dropEvent(self, evenement):
-        if fichier := fichier_depose(evenement.mimeData()):
-            evenement.acceptProposedAction()
-            self.choisir(fichier)
-
-    def langue(self):
-        return "en" if self.anglais.isChecked() else "fr"

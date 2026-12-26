@@ -243,11 +243,11 @@ function Step-Python {
     New-Item -ItemType Directory -Force $Cache | Out-Null
     $python = Find-Python
     if (-not $python) {
-        Write-Host (T '  Téléchargement de Python 3.13 depuis python.org...' '  Downloading Python 3.13 from python.org...')
+        Write-Host (T '  Téléchargement de Python 3.13 depuis python.org' '  Downloading Python 3.13 from python.org')
         $f = Join-Path $Cache 'python.exe'
         Get-Fichier $PYTHON_URL $f $PYTHON_SHA
         Assert-Signature $f 'Python Software Foundation'
-        Write-Host (T '  Installation de Python...' '  Installing Python...')
+        Write-Host (T '  Installation de Python' '  Installing Python')
         $p = Start-Process $f -Wait -PassThru -ArgumentList '/quiet InstallAllUsers=0 PrependPath=0 Include_test=0 Include_launcher=0 Shortcuts=0'
         $python = Find-Python
         if (-not $python) { throw (T "Python ne s'est pas installé (code $($p.ExitCode))." "Python was not installed (code $($p.ExitCode)).") }
@@ -306,7 +306,7 @@ function Step-Bibliotheques {
     Invoke-Pip @listes
     Write-Bon (T 'Bibliothèques installées.' 'Libraries installed.')
     if ('transcription' -notin $script:Choix) { return }
-    Write-Host (T '  Modèle de transcription (1,6 Go)...' '  Transcription model (1.6 GB)...')
+    Write-Host (T '  Modèle de transcription (1,6 Go)' '  Transcription model (1.6 GB)')
     if (Invoke-Verifier 'modele') { throw (T "Le modèle de transcription n'a pas pu être téléchargé. Relance l'installateur pour reprendre." "The transcription model could not be downloaded. Run the installer again to resume.") }
     Write-Bon (T 'Modèle de transcription installé.' 'Transcription model installed.')
 }
@@ -400,7 +400,7 @@ try {
     Write-Host (T "  C'EST PRÊT." "  READY.") -ForegroundColor Green
     if (-not $SurPlace) {
         Write-Host (T '  Lance Autofill avec son icône sur le Bureau.' '  Start Autofill with its icon on the Desktop.')
-        Write-Host (T '  Pour ajouter une option plus tard : Réglages (rouage), « Ajouter une option ».' '  To add an option later: Settings (gear), "Add an option".')
+        Write-Host (T '  Pour ajouter une option plus tard : Réglages, puis « Ajouter une option ».' '  To add an option later: Settings, then "Add an option".')
         Write-Host (T '  Pour le faire évoluer : ouvre son dossier avec Claude et dis ce que tu veux.' '  To change it: open its folder with Claude and say what you want.')
         if (-not $SansQuestion -and (Read-OuiNon (T '  Ouvrir Autofill maintenant ?' '  Open Autofill now?') $true)) { Open-Autofill }
     } elseif ($Relancer) {

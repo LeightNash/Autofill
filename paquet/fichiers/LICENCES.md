@@ -15,6 +15,6 @@ Ce paquet ne contient que le code d'Autofill et deux polices. Le reste est tél�
 | PyTorch (facultatif) | Reconnaissance des voix | BSD-3-Clause et autres |
 | pyannote.audio (facultatif) | Reconnaissance des voix | MIT |
 | Modèle pyannote community-1 (facultatif) | Reconnaissance des voix | Conditions à accepter sur Hugging Face |
-| Polices Silkscreen et VT323 | Thème Webcore | OFL, textes dans `polices` |
+| Polices Silkscreen et VT323 | Thème 2 (Webcore) | OFL, textes dans `polices` |
 
 Le code d'Autofill lui-même est sous licence MIT : voir `LICENSE.txt`.

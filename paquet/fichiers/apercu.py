@@ -1,6 +1,7 @@
 """Fenêtre d'aperçu : retoucher une capture avant de l'enregistrer."""
 
 import math
+import re
 from typing import NamedTuple
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
@@ -18,7 +19,8 @@ from PySide6.QtGui import (
     qGray,
 )
 from PySide6.QtWidgets import (
-    QColorDialog,
+    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -27,8 +29,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+import composants
 import theme_cyber
-from langue import poser, tr
+from langue import poser
 
 TAILLE_MIN = 4  # en pixels : un simple clic ne rogne pas et ne trace pas de rectangle
 EPAISSEUR = 4  # épaisseur des traits, en pixels de l'image
@@ -41,6 +44,12 @@ COULEURS = {
     "Noir": "#000000",
     "Blanc": "#ffffff",
 }
+# « Autre couleur » : 12 teintes sur 4 niveaux de clarté.
+NUANCES = [
+    QColor.fromHslF(teinte / 360, 0.8, clarte / 100).name()
+    for clarte in (30, 45, 60, 75)
+    for teinte in range(0, 360, 30)
+]
 
 
 class Retouche(NamedTuple):
@@ -170,11 +179,12 @@ class Toile(QWidget):
         self.setCursor(formes.get(outil, Qt.CrossCursor))
         self.update()
 
-    def choisir_couleur(self, couleur):
+    def choisir_couleur(self, couleur, reprendre=True):
         self.couleur = QColor(couleur)
         if self.champ is not None:
             self._styler_champ()
-            self.champ.setFocus()
+            if reprendre:
+                self.champ.setFocus()
 
     def _ajouter_etat(self, etat):
         self.historique.append(etat)
@@ -353,8 +363,21 @@ class Apercu(QWidget):
         self.toile = Toile(image)
         self.toile.modifiee.connect(self.actualiser)
 
+        def icone(nom):
+            return composants.icone(
+                nom,
+                theme_cyber.couleur("texte"),
+                theme_cyber.couleur("sur_fort"),
+                theme_cyber.couleur("inactif"),
+            )
+
+        # Des boutons collés, sans groupe : un second clic repose l'outil.
         self.boutons_outils = {}
-        outils = QHBoxLayout()
+        colle = QFrame()
+        colle.setObjectName("colle")
+        collage = QHBoxLayout(colle)
+        collage.setContentsMargins(0, 0, 0, 0)
+        collage.setSpacing(0)
         for outil, nom in (
             ("rogner", "Rogner"),
             ("dessin", "Dessin"),
@@ -363,42 +386,61 @@ class Apercu(QWidget):
             ("texte", "Texte"),
         ):
             bouton = poser(QPushButton(checkable=True), nom)
+            bouton.setObjectName("segment")
+            bouton.setIcon(icone(outil))
+            bouton.setIconSize(QSize(18, 18))
+            bouton.setMinimumHeight(34)
             bouton.clicked.connect(
                 lambda actif, o=outil: self.choisir_outil(o if actif else None)
             )
             self.boutons_outils[outil] = bouton
-            outils.addWidget(bouton)
+            collage.addWidget(bouton)
+        outils = QHBoxLayout()
+        outils.addWidget(colle)
         outils.addStretch()
         self.bouton_defaire = poser(QPushButton(), "Défaire (Ctrl+Z)")
+        self.bouton_defaire.setIcon(icone("defaire"))
+        self.bouton_defaire.setObjectName("petit")
+        self.bouton_defaire.setMinimumHeight(40)
         self.bouton_defaire.clicked.connect(self.toile.defaire)
         outils.addWidget(self.bouton_defaire)
 
         self.taille = QLabel()
         self.taille.setObjectName("etat")
-        palette = QHBoxLayout()
-        palette.addWidget(poser(QLabel(), "Couleur"))
+        couleurs = QHBoxLayout()
+        couleurs.setSpacing(12)
+        couleurs.addWidget(poser(QLabel(), "Couleur"))
         self.pastilles = {}
         for nom, couleur in COULEURS.items():
             pastille = poser(QPushButton(checkable=True), nom, "setToolTip")
+            poser(pastille, nom, "setAccessibleName")
             pastille.clicked.connect(lambda _=False, c=couleur: self.choisir_couleur(c))
             self.pastilles[couleur] = pastille
-            palette.addWidget(pastille)
-        self.autre = poser(QPushButton(checkable=True), "Autre...")
-        self.autre.clicked.connect(self.choisir_autre_couleur)
-        palette.addWidget(self.autre)
-        palette.addStretch()
-        palette.addWidget(self.taille)
+            couleurs.addWidget(pastille)
+        self.autre = poser(QPushButton(checkable=True), "Autre couleur")
+        self.autre.setMinimumHeight(34)
+        self.autre.clicked.connect(self.basculer_palette)
+        couleurs.addWidget(self.autre)
+        couleurs.addStretch()
+        couleurs.addWidget(self.taille)
+        self.palette_couleurs = self._creer_palette()
 
         self.erreur = QLabel()
         self.erreur.setObjectName("alerte")
         self.erreur.setWordWrap(True)
         self.erreur.hide()
         annuler = poser(QPushButton(), "Annuler")
+        annuler.setMinimumWidth(116)
         annuler.clicked.connect(self.close)
         self.bouton_enregistrer = poser(QPushButton(), "Enregistrer sur le Bureau")
         self.bouton_enregistrer.setObjectName("principal")
+        self.bouton_enregistrer.setIcon(
+            composants.icone("enregistrer", theme_cyber.couleur("sur_fort"))
+        )
+        self.bouton_enregistrer.setIconSize(QSize(18, 18))
         self.bouton_enregistrer.clicked.connect(self.enregistrer)
         boutons = QHBoxLayout()
+        boutons.setSpacing(12)
         boutons.addStretch()
         boutons.addWidget(annuler)
         boutons.addWidget(self.bouton_enregistrer)
@@ -407,28 +449,88 @@ class Apercu(QWidget):
         page.setContentsMargins(16, 16, 16, 16)
         page.setSpacing(12)
         page.addLayout(outils)
-        page.addLayout(palette)
+        page.addLayout(couleurs)
+        page.addWidget(self.palette_couleurs)
         page.addWidget(self.toile, 1)
         page.addWidget(self.erreur)
         page.addLayout(boutons)
 
-        QShortcut(QKeySequence.Undo, self, self.toile.defaire)
+        QShortcut(QKeySequence.Undo, self, self.defaire_clavier)
         QShortcut(QKeySequence.Save, self, self.enregistrer)
         QShortcut(Qt.Key_Escape, self, self.echap)
         self.choisir_couleur(COULEURS["Rouge"])
         self.actualiser()
+
+    def _creer_palette(self):
+        """Les couleurs s'affichent sur place : pas de fenêtre par-dessus l'aperçu."""
+        panneau = QFrame()
+        panneau.setObjectName("palette")
+        grille = QGridLayout()
+        grille.setSpacing(3)
+        self.nuances = {}
+        for n, couleur in enumerate(NUANCES):
+            nuance = QPushButton()
+            nuance.setFixedSize(26, 22)
+            nuance.setStyleSheet(
+                f"QPushButton {{ background: {couleur}; border: none; border-radius: 0; padding: 0; }}"
+                "QPushButton:focus { border: 2px solid "
+                f"{theme_cyber.couleur('accent')}; }}"
+            )
+            nuance.setToolTip(couleur)
+            nuance.setAccessibleName(couleur)
+            nuance.clicked.connect(lambda _=False, c=couleur: self.choisir_couleur(c))
+            self.nuances[couleur] = nuance
+            grille.addWidget(nuance, n // 12, n % 12)
+        self.code = QLineEdit()
+        self.code.setMaxLength(7)
+        self.code.setFixedSize(110, 34)
+        poser(self.code, "Code couleur", "setAccessibleName")
+        self.code.textEdited.connect(self.saisir_code)
+        self.code.editingFinished.connect(self.verifier_code)
+        self.code.returnPressed.connect(self.valider_code)
+        self.code_faux = poser(QLabel(), "Code incorrect. Exemple : #e5383f")
+        self.code_faux.setObjectName("etat")
+        self.code_faux.setAlignment(Qt.AlignRight)
+        place = self.code_faux.sizePolicy()
+        place.setRetainSizeWhenHidden(True)  # la grille ne bouge pas
+        self.code_faux.setSizePolicy(place)
+        self.code_faux.hide()
+        ligne = QHBoxLayout()
+        ligne.addStretch()
+        ligne.addWidget(poser(QLabel(), "Code couleur"))
+        ligne.addWidget(self.code)
+        saisie = QVBoxLayout()
+        saisie.addStretch()
+        saisie.addLayout(ligne)
+        saisie.addWidget(self.code_faux)
+        saisie.addStretch()
+        dans = QHBoxLayout(panneau)
+        dans.setContentsMargins(10, 10, 10, 10)
+        dans.addLayout(grille)
+        dans.addLayout(saisie, 1)
+        panneau.hide()
+        return panneau
 
     def choisir_outil(self, outil):
         for nom, bouton in self.boutons_outils.items():
             bouton.setChecked(nom == outil)
         self.toile.choisir_outil(outil)
 
-    def choisir_couleur(self, couleur):
-        self.toile.choisir_couleur(couleur)
+    def choisir_couleur(self, couleur, reprendre=True):
+        self.toile.choisir_couleur(couleur, reprendre)
         for valeur, pastille in self.pastilles.items():
             choisie = valeur == couleur
             pastille.setChecked(choisie)
             pastille.setStyleSheet(self._style_pastille(valeur, choisie))
+        self.couleur_choisie = couleur
+        self._styler_autre()
+        if self.code.text().lower() != couleur:
+            self.code.setText(couleur)
+        self.marquer_code(False)
+
+    def _styler_autre(self):
+        """« Autre couleur » prend la couleur choisie si elle n'a pas de pastille."""
+        couleur = self.couleur_choisie
         autre = couleur not in self.pastilles
         self.autre.setChecked(autre)
         texte = "black" if QColor(couleur).lightness() > 140 else "white"
@@ -436,6 +538,36 @@ class Apercu(QWidget):
             "QPushButton { padding: 5px 12px; }"
             + (f"QPushButton:checked {{ background: {couleur}; color: {texte}; }}")
         )
+
+    def basculer_palette(self):
+        self._styler_autre()  # le clic ne doit pas changer son apparence
+        self.palette_couleurs.setVisible(self.palette_couleurs.isHidden())
+
+    # Code couleur : seul un code complet et juste change la couleur
+
+    @staticmethod
+    def _code_juste(texte):
+        return re.fullmatch("#[0-9a-fA-F]{6}", texte) is not None
+
+    def saisir_code(self, texte):
+        if self._code_juste(texte):
+            self.choisir_couleur(texte.lower(), reprendre=False)
+        else:
+            self.marquer_code(len(texte) == self.code.maxLength())
+
+    def verifier_code(self):
+        self.marquer_code(not self._code_juste(self.code.text()))
+
+    def valider_code(self):
+        self.verifier_code()
+        if self._code_juste(self.code.text()) and self.toile.champ is not None:
+            self.toile.champ.setFocus()
+
+    def marquer_code(self, faux):
+        self.code.setStyleSheet(
+            f"border: 2px dashed {theme_cyber.couleur('erreur')};" if faux else ""
+        )
+        self.code_faux.setVisible(faux)
 
     @staticmethod
     def _style_pastille(couleur, choisie):
@@ -450,15 +582,21 @@ class Apercu(QWidget):
             f"min-height: {cote}px; max-height: {cote}px;"
         )
 
-    def choisir_autre_couleur(self):
-        actuelle = self.toile.couleur
-        couleur = QColorDialog.getColor(actuelle, self, tr("Choisir une couleur"))
-        self.choisir_couleur((couleur if couleur.isValid() else actuelle).name())
+    def defaire_clavier(self):
+        """Ctrl+Z pendant une saisie ne défait que la frappe."""
+        if self.code.hasFocus():
+            self.code.undo()
+        elif self.toile.champ is not None:
+            self.toile.champ.undo()
+        else:
+            self.toile.defaire()
 
     def echap(self):
-        """Échap abandonne le texte en cours, sinon pose l'outil."""
-        if self.toile.champ is not None:
-            self.toile.abandonner_texte()
+        """Échap quitte la saisie sans rien perdre, sinon pose l'outil."""
+        if self.code.hasFocus():
+            (self.toile.champ or self.toile).setFocus()
+        elif self.toile.champ is not None:
+            self.toile.valider_texte()  # Ctrl+Z retire le texte ensuite
         else:
             self.choisir_outil(None)
 

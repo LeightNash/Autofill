@@ -9,6 +9,10 @@ RACINE = Path(__file__).parent
 REGLAGES = RACINE / "reglages.ini"
 DOSSIER_PAR_DEFAUT = RACINE / "Enregistrements"
 
+# Dans l'ordre : « Thème 1 » (par défaut), « Thème 2 »... Chaque valeur enregistrée donne
+# le style dessiné (theme_cyber.STYLE_ACTIF). Un nouveau thème s'ajoute à la fin.
+THEMES = {"moderne": "classique", "webcore": "cyber"}
+
 # Valeurs possibles. Toute autre valeur dans le fichier est remplacée par le défaut.
 CHOIX = {
     "images_par_seconde": (30, 60),
@@ -16,7 +20,7 @@ CHOIX = {
     "transcription": ("demander", "toujours", "jamais"),
     "transcription_langue": ("fr", "en"),
     "transcription_participants": tuple(range(2, 21)),
-    "theme": ("moderne", "webcore"),
+    "theme": tuple(THEMES),
 }
 
 
@@ -32,7 +36,7 @@ class Reglages:
     transcription_langue: str = "fr"  # ces deux-là servent avec « toujours »
     transcription_participants: int = 2
     apercu: bool = True
-    theme: str = "webcore"
+    theme: str = "moderne"
 
     def dossier_introuvable(self):
         """True si un dossier a été choisi mais n'existe plus (clé USB retirée...)."""

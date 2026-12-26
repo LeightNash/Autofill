@@ -37,13 +37,14 @@ Ces deux vérifications n'enregistrent ni le micro ni l'écran. Elles ne remplac
 | `ecran.py` | Filme l'écran avec FFmpeg : `ddagrab` + NVENC, sinon `gdigrab` + x264 |
 | `montage.py` | Crée le MP3 ou le MP4, trouve FFmpeg |
 | `transcription.py` | Transcription faster-whisper, fusion des pistes, fichier texte |
-| `fenetre_fichier.py` | Fenêtre « Transcrire un fichier » : choisir ou déposer un MP3, un MP4... |
+| `fenetre_fichier.py` | Écran « Transcrire un fichier », affiché dans la fenêtre principale : choisir ou déposer un MP3, un MP4... |
 | `voix.py` | Qui parle quand (pyannote), dans un programme séparé |
 | `capture_ecran.py`, `selection_zone.py`, `apercu.py` | Captures d'écran, zone, retouches |
-| `texte_image.py` | SnipText : lit le texte avec l'outil intégré à Windows |
-| `reglages.py`, `fenetre_reglages.py` | Réglages (`reglages.ini`) et leur fenêtre |
+| `texte_image.py` | « Copier le texte d'une zone » : lit le texte avec l'outil intégré à Windows |
+| `reglages.py`, `fenetre_reglages.py` | Réglages (`reglages.ini`) et leur écran, affiché dans la fenêtre principale |
 | `langue.py` | Traductions français vers anglais |
-| `theme_cyber.py`, `polices\`, `images\` | Thème Webcore |
+| `theme_cyber.py`, `polices\`, `images\` | « Thème 2 » (`webcore`). Le « Thème 1 » (`moderne`, par défaut) est dans `app.STYLE`. Un thème de plus s'ajoute dans `reglages.THEMES` |
+| `composants.py` | Interrupteur, choix collé, ligne « nom et champ », icônes dessinées, place réservée des messages |
 | `installation\` | Installateur, vérification, sauvegarde, désinstallation |
 
 ## Options
@@ -84,7 +85,7 @@ Les versions de `versions.txt` ont été testées ensemble. Ne mets rien à jour
 ## Problèmes fréquents
 
 - **Rien ne s'ouvre** : lis la fin de `journal.txt`, puis lance `app.py` avec `python.exe` comme ci-dessus.
-- **Pas de question sur la transcription** : l'option n'est pas installée. Propose Réglages (⚙), « Ajouter une option ».
+- **Pas de question sur la transcription** : l'option n'est pas installée. Propose Réglages, « Ajouter une option ».
 - **Transcription lente** : `verifier.py test` dit si la carte graphique sert. Sinon, propose de mettre à jour le pilote NVIDIA.
 - **Installation abîmée** : relancer `INSTALLER.bat` du paquet et répondre Non à « Remplacer le code ? » répare sans perdre le code modifié.
 - **Dossier déplacé** : `.venv` et les raccourcis contiennent l'ancien chemin. Remets le dossier à sa place.

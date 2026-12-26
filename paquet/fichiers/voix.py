@@ -252,7 +252,7 @@ def _installer():
     if jeton is None:
         print(_t("\nInstallation annulée.", "\nInstallation cancelled."))
         return 1
-    print(_t("\nTéléchargement en cours...", "\nDownloading..."))
+    print(_t("\nTéléchargement en cours", "\nDownloading"))
     try:
         snapshot_download(DEPOT, local_dir=DOSSIER_MODELE, token=jeton)
     except Exception as e:

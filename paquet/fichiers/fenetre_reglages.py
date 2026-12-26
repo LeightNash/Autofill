@@ -1,30 +1,26 @@
-"""Petite fenêtre « Réglages », ouverte par le bouton rouage."""
+"""Écran « Réglages », affiché dans la fenêtre principale à la place de son contenu."""
 
 from importlib.util import find_spec
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QButtonGroup,
-    QDialog,
     QFileDialog,
-    QGridLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
-    QLayout,
-    QLineEdit,
     QPushButton,
-    QRadioButton,
+    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
+import theme_cyber
 import voix
+from composants import ChoixColle, Interrupteur, ligne
 from langue import poser, tr
-from reglages import DOSSIER_PAR_DEFAUT, Reglages
-
-OUI_NON = ((True, "Oui"), (False, "Non"))
+from reglages import DOSSIER_PAR_DEFAUT, THEMES, Reglages
 
 
 def options_installees():
@@ -37,147 +33,198 @@ def options_installees():
     return [nom for nom, presente in options if presente]
 
 
-class Choix(QWidget):
-    """Une rangée de boutons ronds, dont un seul est coché."""
-
-    def __init__(self, options, valeur):
-        super().__init__()
-        self.groupe = QButtonGroup(self)
-        self.boutons = {}
-        ligne = QHBoxLayout(self)
-        ligne.setContentsMargins(0, 0, 0, 0)
-        ligne.setSpacing(16)
-        for code, nom in options:
-            bouton = poser(QRadioButton(), nom)
-            bouton.setChecked(code == valeur)
-            self.groupe.addButton(bouton)
-            self.boutons[code] = bouton
-            ligne.addWidget(bouton)
-        ligne.addStretch()
-
-    def valeur(self):
-        return next(code for code, b in self.boutons.items() if b.isChecked())
+def section(texte):
+    etiquette = poser(QLabel(), texte)
+    etiquette.setObjectName("titre")
+    return etiquette
 
 
-class FenetreReglages(QDialog):
+def petit_bouton(texte):
+    bouton = poser(QPushButton(), texte)
+    bouton.setObjectName("petit")
+    return bouton
+
+
+class PageReglages(QWidget):
+    """Rien n'est écrit ici : la fenêtre principale lit `reglages()` pour enregistrer."""
+
     def __init__(self, reglages, parent=None):
         super().__init__(parent)
-        poser(self, "Réglages", "setWindowTitle")
         self.dossier = reglages.dossier
 
-        self.images = Choix(((30, "30"), (60, "60")), reglages.images_par_seconde)
-        self.qualite = Choix(
+        themes = [(code, f"Thème {n}") for n, code in enumerate(THEMES, 1)]
+        self.theme = ChoixColle(themes, reglages.theme, "Thème")
+        self.note_theme = poser(
+            QLabel(), "Le nouveau thème s'affichera au prochain lancement d'Autofill."
+        )
+        self.note_theme.setObjectName("etat")
+        self.note_theme.setWordWrap(True)
+        for bouton in self.theme.boutons.values():
+            bouton.toggled.connect(self.montrer_note_theme)
+        self.montrer_note_theme()
+        self.images = ChoixColle(
+            ((30, "30"), (60, "60")), reglages.images_par_seconde, "Images par seconde"
+        )
+        self.qualite = ChoixColle(
             (("leger", "Léger"), ("normal", "Normal"), ("haute", "Haute")),
             reglages.qualite,
+            "Qualité vidéo",
         )
-        self.souris = Choix(OUI_NON, reglages.souris)
-        self.transcription = Choix(
+        self.souris = Interrupteur("Souris visible dans la vidéo", reglages.souris)
+        self.apercu = Interrupteur("Aperçu après une capture", reglages.apercu)
+        self.transcription = ChoixColle(
             (("demander", "Demander"), ("toujours", "Toujours"), ("jamais", "Jamais")),
             reglages.transcription,
+            "Après l'appel",
         )
-        self.langue = Choix(
-            (("fr", "Français"), ("en", "Anglais")), reglages.transcription_langue
+        self.langue = ChoixColle(
+            (("fr", "Français"), ("en", "Anglais")), reglages.transcription_langue, "Langue"
         )
         self.participants = QSpinBox()
         self.participants.setRange(2, 20)
         self.participants.setValue(reglages.transcription_participants)
-        self.apercu = Choix(OUI_NON, reglages.apercu)
-        self.theme = Choix((("moderne", "Moderne"), ("webcore", "Webcore")), reglages.theme)
+        poser(self.participants, "Participants, vous compris", "setAccessibleName")
 
-        self.chemin = QLineEdit(readOnly=True)
-        self.chemin.setMinimumWidth(300)
+        # Le nom du dossier seulement, le chemin complet au survol.
+        self.nom_dossier = QLabel()
+        self.nom_dossier.setObjectName("etat")
+        self.nom_dossier.setTextFormat(Qt.PlainText)
         self.montrer_dossier(reglages.dossier_enregistrements())
-        self.changer = poser(QPushButton(), "Changer...")
-        self.changer.setObjectName("langue")  # même petit format que FR et EN
-        self.changer.setAutoDefault(False)
+        self.changer = petit_bouton("Changer de dossier")
         self.changer.clicked.connect(self.choisir_dossier)
-        dossier = QHBoxLayout()
-        dossier.addWidget(self.chemin, 1)
-        dossier.addWidget(self.changer)
 
         # L'ajout se fait dans l'installateur, une fois Autofill fermé.
-        self.ajouter_option = False
-        self.options = QLabel(", ".join(tr(o) for o in options_installees()) or tr("Aucune"))
-        self.options.setWordWrap(True)
-        self.ajouter = poser(QPushButton(), "Ajouter une option...")
-        self.ajouter.setObjectName("langue")
-        self.ajouter.setAutoDefault(False)
-        self.ajouter.clicked.connect(self.demander_option)
-        options = QHBoxLayout()
-        options.addWidget(self.options, 1)
-        options.addWidget(self.ajouter)
+        options = QLabel(
+            ", ".join(tr(o) for o in options_installees()) or tr("Aucune option")
+        )
+        options.setObjectName("etat")
+        options.setWordWrap(True)
+        self.options = options
+        self.ajouter = petit_bouton("Ajouter une option")
 
-        grille = QGridLayout()
-        grille.setHorizontalSpacing(24)
-        grille.setVerticalSpacing(16)
+        contenu = QWidget()
+        colonne = QVBoxLayout(contenu)
+        colonne.setContentsMargins(28, 22, 28, 12)
+        colonne.setSpacing(12)
+        if theme_cyber.STYLE_ACTIF == "cyber":
+            colonne.addWidget(theme_cyber.TitreGlitch())
+        colonne.addWidget(section("Réglages"))
+        colonne.addWidget(ligne("Thème", self.theme))
+        colonne.addWidget(self.note_theme)
+        colonne.addWidget(ligne("Images par seconde", self.images))
+        colonne.addWidget(ligne("Qualité vidéo", self.qualite))
+        colonne.addWidget(ligne("Souris visible dans la vidéo", self.souris))
+        colonne.addWidget(ligne("Aperçu après une capture", self.apercu))
+        colonne.addWidget(section("Transcription"))
+        colonne.addWidget(ligne("Après l'appel", self.transcription))
         # Sans la question, la langue et le nombre de personnes se règlent ici.
-        self.lignes_toujours = []
-        for ligne, (nom, champ) in enumerate(
-            (
-                ("Thème", self.theme),
-                ("Images par seconde", self.images),
-                ("Qualité vidéo", self.qualite),
-                ("Souris visible dans la vidéo", self.souris),
-                ("Dossier d'enregistrement", dossier),
-                ("Transcription après l'enregistrement", self.transcription),
-                ("Langue", self.langue),
-                ("Participants, vous compris", self.participants),
-                ("Aperçu après une capture", self.apercu),
-                ("Options installées", options),
-            )
-        ):
-            etiquette = poser(QLabel(), nom)
-            grille.addWidget(etiquette, ligne, 0)
-            if champ in (dossier, options):
-                grille.addLayout(champ, ligne, 1)
-            elif champ is self.participants:
-                grille.addWidget(champ, ligne, 1, Qt.AlignLeft)
-            else:
-                grille.addWidget(champ, ligne, 1)
-            if champ in (self.langue, self.participants):
-                self.lignes_toujours += [etiquette, champ]
+        self.lignes_toujours = [
+            ligne("Langue", self.langue),
+            ligne("Participants, vous compris", self.participants),
+        ]
+        for rangee in self.lignes_toujours:
+            colonne.addWidget(rangee)
+        colonne.addWidget(section("Dossier et options"))
+        for texte, bouton in ((self.nom_dossier, self.changer), (options, self.ajouter)):
+            rangee = QHBoxLayout()
+            rangee.setSpacing(12)
+            rangee.addWidget(texte, 1)
+            rangee.addWidget(bouton)
+            colonne.addLayout(rangee)
+        colonne.addStretch()
+
+        # Trop haut pour l'écran, le contenu défile. Les deux boutons restent en bas.
+        self.defilement = QScrollArea()
+        self.defilement.setObjectName("defilement")
+        self.defilement.setFrameShape(QFrame.NoFrame)
+        self.defilement.setFocusPolicy(Qt.NoFocus)
+        self.defilement.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.defilement.setWidgetResizable(True)
+        self.defilement.setWidget(contenu)
+        contenu.setAutoFillBackground(False)
+        self.defilement.viewport().setAutoFillBackground(False)
+
+        self.annuler = poser(QPushButton(), "Annuler")
+        self.enregistrer = poser(QPushButton(), "Enregistrer les réglages")
+        self.enregistrer.setObjectName("principal")
+        self.boutons = QHBoxLayout()
+        self.boutons.setContentsMargins(28, 0, 28, 16)
+        self.boutons.setSpacing(12)
+        self.boutons.addWidget(self.annuler, 1)
+        self.boutons.addWidget(self.enregistrer, 3)
+
+        # Ce que la fenêtre principale affiche : un travail peut finir pendant ce temps.
+        self.messages = QWidget()
+        lignes = QVBoxLayout(self.messages)
+        lignes.setContentsMargins(28, 0, 28, 0)
+        self.etat = QLabel(alignment=Qt.AlignCenter)
+        self.etat.setObjectName("etat")
+        self.alertes = []
+        for etiquette in (self.etat, QLabel(), QLabel()):
+            if etiquette is not self.etat:
+                etiquette.setObjectName("alerte")
+                self.alertes.append(etiquette)
+            etiquette.setWordWrap(True)
+            etiquette.hide()
+            lignes.addWidget(etiquette)
+        self.messages.hide()
+
+        page = QVBoxLayout(self)
+        page.setContentsMargins(0, 0, 0, 0)
+        page.setSpacing(8)
+        page.addWidget(self.defilement, 1)
+        page.addWidget(self.messages)
+        page.addLayout(self.boutons)
+        self.principal = self.enregistrer
+
         toujours = self.transcription.boutons["toujours"]
         toujours.toggled.connect(self.montrer_toujours)
         self.montrer_toujours(toujours.isChecked())
 
-        note = poser(QLabel(), "Les réglages s'appliquent au prochain enregistrement.")
-        note.setObjectName("etat")
-        valider = poser(QPushButton(), "Valider")
-        valider.setObjectName("principal")
-        valider.setDefault(True)
-        valider.clicked.connect(self.accept)
-        annuler = poser(QPushButton(), "Annuler")
-        annuler.setAutoDefault(False)
-        annuler.clicked.connect(self.reject)
-        boutons = QHBoxLayout()
-        boutons.addStretch()
-        boutons.addWidget(annuler)
-        boutons.addWidget(valider)
+    def hauteur_voulue(self, largeur):
+        """Hauteur pour tout voir sans défiler."""
+        contenu = self.defilement.widget()
+        contenu.ensurePolished()
+        disposition = contenu.layout()
+        disposition.activate()
+        if disposition.hasHeightForWidth():
+            hauteur = disposition.totalHeightForWidth(largeur)
+        else:
+            hauteur = disposition.totalSizeHint().height()
+        if not self.messages.isHidden():
+            hauteur += 8 + self.messages.sizeHint().height()
+        return hauteur + 8 + self.boutons.totalSizeHint().height()
 
-        page = QVBoxLayout(self)
-        page.setSizeConstraint(QLayout.SetFixedSize)  # s'adapte aux lignes affichées
-        page.setContentsMargins(24, 24, 24, 24)
-        page.setSpacing(20)
-        page.addLayout(grille)
-        page.addWidget(note)
-        page.addLayout(boutons)
+    def montrer_messages(self, etat, *alertes):
+        """Textes en français, vides s'il n'y en a pas."""
+        for etiquette, texte in zip((self.etat, *self.alertes), (etat, *alertes)):
+            poser(etiquette, texte)
+            etiquette.setVisible(bool(texte))
+        self.messages.setVisible(any((etat, *alertes)))
 
-    def demander_option(self):
-        self.ajouter_option = True
-        self.accept()  # les réglages changés sont gardés
+    def montrer_note_theme(self):
+        choisi = THEMES[self.theme.valeur()] if self.theme.groupe.checkedButton() else None
+        self.note_theme.setVisible(
+            choisi is not None and choisi != theme_cyber.STYLE_ACTIF
+        )
 
     def montrer_toujours(self, visible):
         for element in self.lignes_toujours:
             element.setVisible(visible)
 
     def montrer_dossier(self, chemin):
-        self.chemin.setText(str(chemin))
-        self.chemin.setCursorPosition(0)
-        self.chemin.setToolTip(str(chemin))
+        self.chemin = chemin
+        nom = chemin.name or str(chemin)
+        self.nom_dossier.ensurePolished()
+        self.nom_dossier.setText(
+            self.nom_dossier.fontMetrics().elidedText(nom, Qt.ElideMiddle, 180)
+        )
+        self.nom_dossier.setToolTip(str(chemin))
+        self.nom_dossier.setAccessibleName(str(chemin))
 
     def choisir_dossier(self):
         choisi = QFileDialog.getExistingDirectory(
-            self, tr("Choisir le dossier d'enregistrement"), self.chemin.text()
+            self, tr("Choisir le dossier d'enregistrement"), str(self.chemin)
         )
         if not choisi:
             return
@@ -190,11 +237,11 @@ class FenetreReglages(QDialog):
         return Reglages(
             images_par_seconde=self.images.valeur(),
             qualite=self.qualite.valeur(),
-            souris=self.souris.valeur(),
+            souris=self.souris.isChecked(),
             dossier=self.dossier,
             transcription=self.transcription.valeur(),
             transcription_langue=self.langue.valeur(),
             transcription_participants=self.participants.value(),
-            apercu=self.apercu.valeur(),
+            apercu=self.apercu.isChecked(),
             theme=self.theme.valeur(),
         )

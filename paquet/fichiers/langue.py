@@ -14,24 +14,24 @@ from PySide6.QtWidgets import QApplication
 ANGLAIS = {
     # Fenêtre principale
     "Enregistrement": "Recording",
-    "Prêt à enregistrer": "Ready to record",
     "Son du PC": "PC sound",
     "Micro": "Microphone",
     "Aucun périphérique trouvé": "No device found",
+    "Recherche du périphérique": "Looking for the device",
     "Coupe ou remet ce son dans l'enregistrement.":
         "Turns this sound off or on in the recording.",
     "Enregistrer l'audio (MP3)": "Record audio (MP3)",
     "Enregistrer avec l'écran (MP4)": "Record with screen (MP4)",
-    "Arrêter": "Stop",
+    "Arrêter l'enregistrement": "Stop recording",
     "Ouvrir le dossier": "Open the folder",
     "Ouvrir le dossier des enregistrements": "Open the recordings folder",
     "Écran {n}": "Screen {n}",
     "Écran {n} (principal)": "Screen {n} (main)",
-    "Enregistrement du son en cours": "Recording sound",
+    "Enregistrement en cours": "Recording in progress",
     "Enregistrement de l'écran {n} et du son en cours": "Recording screen {n} and sound",
-    "Création du MP3...": "Creating the MP3...",
-    "Création du MP4...": "Creating the MP4...",
-    "Transcription en cours...": "Transcribing...",
+    "Création du MP3": "Creating the MP3",
+    "Création du MP4": "Creating the MP4",
+    "Transcription en cours": "Transcribing",
     "Enregistrement sauvegardé": "Recording saved",
     "Enregistrement sauvegardé (transcription non installée)":
         "Recording saved (transcription not installed)",
@@ -46,27 +46,27 @@ ANGLAIS = {
         "A recording or other work is in progress. Try again when it is finished.",
     # Transcrire un fichier
     "Transcrire un fichier": "Transcribe a file",
-    "MP3, MP4... Choisis un fichier, ou glisse-le dans cette fenêtre.":
-        "MP3, MP4... Choose a file, or drag it into this window.",
+    "MP3, MP4 : choisis un fichier, ou glisse-le dans cette fenêtre.":
+        "MP3, MP4: choose a file, or drag it into this window.",
     "Glisse un fichier MP3 ou MP4 ici": "Drag an MP3 or MP4 file here",
-    "Parcourir...": "Browse...",
+    "Choisir un fichier": "Choose a file",
     "Choisir un fichier à transcrire": "Choose a file to transcribe",
     "Audio et vidéo": "Audio and video",
     "Tous les fichiers": "All files",
     "Personnes qui parlent": "People speaking",
     "La séparation des voix n'est pas installée : le texte ne dira pas qui "
-    "parle. Pour l'ajouter : Réglages (⚙), « Ajouter une option ».":
+    "parle. Pour l'ajouter : Réglages, puis Ajouter une option.":
         "Telling voices apart is not installed: the text will not say who is "
-        "speaking. To add it: Settings (⚙), “Add an option”.",
-    "Transcrire": "Transcribe",
-    "Transcription du fichier en cours...": "Transcribing the file...",
+        "speaking. To add it: Settings, then Add an option.",
+    "Transcrire le fichier": "Transcribe the file",
+    "Transcription du fichier en cours": "Transcribing the file",
     "Transcription du fichier terminée": "File transcript done",
     "La transcription n'est pas installée. Veux-tu l'ajouter ?":
         "Transcription is not installed. Do you want to add it?",
+    "Ajouter la transcription": "Add transcription",
     # Options
-    "Options installées": "Installed options",
-    "Ajouter une option...": "Add an option...",
-    "Aucune": "None",
+    "Ajouter une option": "Add an option",
+    "Aucune option": "No option",
     "Carte NVIDIA": "NVIDIA card",
     "Séparation des voix": "Telling voices apart",
     "Autofill va se fermer, puis une fenêtre te proposera les options avec leur "
@@ -84,50 +84,45 @@ ANGLAIS = {
         "Telling voices apart failed: the text does not say who is speaking. Details: {e}",
     "Choisir un périphérique": "Choose a device",
     "{e}\n\nChoisis un autre périphérique :": "{e}\n\nChoose another device:",
-    "{e}\n\nAucun périphérique utilisable n'a été trouvé.":
-        "{e}\n\nNo usable device was found.",
-    # Questions après l'enregistrement
+    "{e}\nAucun périphérique utilisable n'a été trouvé.":
+        "{e}\nNo usable device was found.",
+    # Question après l'enregistrement
     "Transcription": "Transcript",
-    "Voulez-vous transcrire cet enregistrement ?": "Transcribe this recording?",
+    "Transcrire cet enregistrement ?": "Transcribe this recording?",
     "Langue": "Language",
     "Français": "French",
     "Anglais": "English",
     "Participants, vous compris": "Participants, including you",
     "Le modèle de reconnaissance des voix n'est pas installé. Toutes les "
     "autres personnes seront notées « Intervenant 1 ». Pour l'installer : "
-    "Réglages (⚙), « Ajouter une option ».":
+    "Réglages, « Ajouter une option ».":
         "The voice recognition model is not installed. Everyone else will be labelled "
-        "“Intervenant 1”. To install it: Settings (⚙), “Add an option”.",
-    "Oui, transcrire": "Yes, transcribe",
-    "Non": "No",
+        "“Intervenant 1”. To install it: Settings, “Add an option”.",
+    "Transcrire l'enregistrement": "Transcribe the recording",
+    "Garder seulement le MP3": "Keep only the MP3",
+    "Garder seulement le MP4": "Keep only the MP4",
     # Réglages
     "Réglages": "Settings",
     "Thème": "Theme",
-    "Moderne": "Modern",
-    "Webcore": "Webcore",
-    "Le nouveau thème s'affichera au prochain lancement d'Autofill. Relancer maintenant ?":
-        "The new theme will show the next time Autofill starts. Restart now?",
-    "Le nouveau thème s'affichera quand le traitement en cours sera fini et "
-    "qu'Autofill sera relancé.":
-        "The new theme will show once the current task is done and Autofill restarts.",
+    "Thème {n}": "Theme {n}",
+    "Le nouveau thème s'affichera au prochain lancement d'Autofill.":
+        "The new theme will show the next time Autofill starts.",
+    "Relancer pour changer de thème": "Restart to change theme",
     "Images par seconde": "Frames per second",
     "Qualité vidéo": "Video quality",
     "Léger": "Light",
     "Normal": "Normal",
     "Haute": "High",
     "Souris visible dans la vidéo": "Show the mouse in the video",
-    "Oui": "Yes",
-    "Dossier d'enregistrement": "Recordings folder",
-    "Changer...": "Change...",
+    "Dossier et options": "Folder and options",
+    "Changer de dossier": "Change folder",
     "Choisir le dossier d'enregistrement": "Choose the recordings folder",
-    "Transcription après l'enregistrement": "Transcript after recording",
+    "Après l'appel": "After the call",
     "Demander": "Ask",
     "Toujours": "Always",
     "Jamais": "Never",
     "Aperçu après une capture": "Preview after a screenshot",
-    "Les réglages s'appliquent au prochain enregistrement.":
-        "Settings apply to the next recording.",
-    "Valider": "OK",
+    "Enregistrer les réglages": "Save settings",
     "Le dossier choisi est introuvable, j'enregistre dans le dossier habituel.":
         "The chosen folder was not found, saving to the usual folder.",
     # Alertes et erreurs
@@ -174,7 +169,6 @@ ANGLAIS = {
     "Zone": "Area",
     "Trace un rectangle à la souris. Échap pour annuler.":
         "Draw a rectangle with the mouse. Esc to cancel.",
-    "L'image est enregistrée sur le Bureau": "The image is saved to the Desktop",
     "Enregistrée sur le Bureau : {nom}": "Saved to the Desktop: {nom}",
     "Capture ouverte dans l'aperçu": "Screenshot open in the preview",
     "Capture annulée": "Screenshot cancelled",
@@ -184,10 +178,11 @@ ANGLAIS = {
     "Le dossier du Bureau est introuvable.": "The Desktop folder was not found.",
     "Impossible d'écrire l'image dans {dossier}.": "Could not write the image to {dossier}.",
     "L'écran {n} n'est pas branché.": "Screen {n} is not connected.",
-    # SnipText
+    # Texte d'une zone (SnipText)
+    "Copier le texte d'une zone": "Copy text from an area",
     "Entoure du texte à l'écran pour le copier.":
         "Draw around text on the screen to copy it.",
-    "Lecture du texte...": "Reading the text...",
+    "Lecture du texte": "Reading the text",
     "Aucun texte trouvé. Le presse-papiers n'a pas changé.":
         "No text found. The clipboard has not changed.",
     "Le texte n'a pas pu être copié. Réessaie.": "The text could not be copied. Try again.",
@@ -213,8 +208,9 @@ ANGLAIS = {
     "Bleu": "Blue",
     "Noir": "Black",
     "Blanc": "White",
-    "Autre...": "Other...",
-    "Choisir une couleur": "Choose a colour",
+    "Autre couleur": "Other colour",
+    "Code couleur": "Colour code",
+    "Code incorrect. Exemple : #e5383f": "Wrong code. Example: #e5383f",
     "Annuler": "Cancel",
     "Enregistrer sur le Bureau": "Save to Desktop",
     "L'enregistrement a échoué. {e}": "Saving failed. {e}",

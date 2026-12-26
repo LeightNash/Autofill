@@ -6,8 +6,6 @@ import subprocess
 import wave
 from pathlib import Path
 
-import numpy as np
-
 GAIN_MAX = 4.0  # une piste faible est amplifiée au maximum 4 fois
 PIC_VISE = 0.7  # volume maximal visé pour chaque piste
 
@@ -43,6 +41,8 @@ def lancer_ffmpeg(arguments):
 
 def gain(chemin):
     """Amplification à appliquer pour que la piste soit bien audible."""
+    import numpy as np  # chargé ici pour que la fenêtre s'ouvre vite
+
     pic = 0
     with wave.open(str(chemin), "rb") as w:
         while donnees := w.readframes(w.getframerate() * 10):

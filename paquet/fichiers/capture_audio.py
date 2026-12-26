@@ -3,6 +3,8 @@
 Windows n'envoie rien sur la piste "son du PC" quand rien n'est joué. On note donc
 l'heure d'arrivée de chaque morceau de son et on ajoute du silence là où il en manque,
 pour que les deux pistes partagent la même ligne de temps.
+
+numpy et pyaudiowpatch se chargent au premier usage : la fenêtre s'ouvre plus vite.
 """
 
 import queue
@@ -10,9 +12,6 @@ import threading
 import time
 import wave
 from collections import deque
-
-import numpy as np
-import pyaudiowpatch as pyaudio
 
 OCTETS = 2  # son en 16 bits
 ANTICIPATION = 0.5  # secondes d'attente avant d'écrire, pour lisser les retards
@@ -36,6 +35,8 @@ def en_stereo(donnees, canaux):
 
     Un WAV est limité à 4 Go, soit environ 1 h 30 en 7.1, contre 6 h en stéréo.
     """
+    import numpy as np
+
     son = np.frombuffer(donnees, dtype=np.int16).reshape(-1, canaux).astype(np.float32)
     sortie = son[:, :2].copy()  # avant gauche, avant droit
     if canaux in (6, 8):  # 5.1 et 7.1 : centre, graves, puis paires gauche et droite
@@ -105,6 +106,9 @@ class Piste:
     """Enregistre un périphérique dans un fichier WAV."""
 
     def __init__(self, audio, nom, appareil, chemin, muet=0.0):
+        import pyaudiowpatch as pyaudio
+
+        self.suite = (None, pyaudio.paContinue)  # réponse attendue par le système audio
         self.nom = nom
         self.appareil = appareil["name"]
         self.taux = int(appareil["defaultSampleRate"])
@@ -136,7 +140,7 @@ class Piste:
     def _recevoir(self, donnees, _images, _temps, _etat):
         # Appelé par le système audio : on fait le strict minimum ici.
         self.file.put((time.perf_counter(), donnees))
-        return None, pyaudio.paContinue
+        return self.suite
 
     def demarrer(self, debut):
         self.debut = debut
@@ -145,6 +149,8 @@ class Piste:
 
     def _boucle(self):
         try:
+            import numpy as np  # déjà chargé par l'Enregistreur
+
             while (element := self.file.get()) is not None:
                 heure, donnees = element
                 if self.octets_muets > 0:
@@ -183,12 +189,16 @@ def appareil_par_defaut(audio, role):
     """Périphérique que Windows utilise pour "pc" ou "micro"."""
     if role == "pc":
         return audio.get_default_wasapi_loopback()
+    import pyaudiowpatch as pyaudio
+
     wasapi = audio.get_host_api_info_by_type(pyaudio.paWASAPI)
     return audio.get_device_info_by_index(wasapi["defaultInputDevice"])
 
 
 def noms_par_defaut():
     """Noms des périphériques par défaut : {"pc": nom, "micro": nom}, None si absent."""
+    import pyaudiowpatch as pyaudio
+
     noms = {"pc": None, "micro": None}
     try:
         audio = pyaudio.PyAudio()
@@ -207,6 +217,8 @@ def noms_par_defaut():
 
 def lister_appareils(role):
     """Périphériques utilisables pour "pc" ou "micro" : [(nom, index), ...]."""
+    import pyaudiowpatch as pyaudio
+
     audio = pyaudio.PyAudio()
     try:
         if role == "pc":
@@ -236,6 +248,9 @@ class Enregistreur:
     """
 
     def __init__(self, chemin_pc, chemin_micro, choix=None):
+        import numpy  # noqa: F401  chargé avant le départ, pas pendant la capture
+        import pyaudiowpatch as pyaudio
+
         try:
             self.audio = pyaudio.PyAudio()
         except OSError as e:
